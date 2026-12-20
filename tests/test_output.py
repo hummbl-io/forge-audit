@@ -51,6 +51,15 @@ class TestInventoryOutput(unittest.TestCase):
             self.invoke("a\t2026-06-01T00:00:00Z", 1)
         self.assertEqual(list(self.path.parent.iterdir()), [self.path])
 
+    def test_success_does_not_depend_on_directory_cleanup(self):
+        with (
+            patch.object(tempfile, "TemporaryDirectory", side_effect=OSError),
+            patch.object(Path, "unlink", side_effect=AssertionError),
+        ):
+            self.invoke("", 0)
+        self.assertEqual(json.loads(self.path.read_text()), {})
+        self.assertEqual(list(self.path.parent.iterdir()), [self.path])
+
     def test_refuses_symlink(self):
         original = self.path
         self.path = original.with_suffix(".link")

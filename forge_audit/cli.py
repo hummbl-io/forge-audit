@@ -41,11 +41,18 @@ def _save_inventory(path: Path, text: str) -> None:
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise ValueError("expected a regular file")
     # Keep the previous snapshot until the complete replacement is closed.
-    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-        staged = Path(tmp) / "inventory.json"
-        staged.touch(mode=0o600)
-        staged.write_text(text + "\n", encoding="utf-8")
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        ) as output:
+            staged = Path(output.name)
+            output.write(text + "\n")
         staged.replace(path)
+    except BaseException:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
+        raise
 
 
 def cmd_list(args) -> int:
